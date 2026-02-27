@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>簡易 QR Code 解碼器</title>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <style>
+        body { font-family: sans-serif; text-align: center; padding: 20px; background: #f4f4f9; }
+        .container { max-width: 500px; margin: auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        #preview { width: 100%; margin-top: 15px; border: 2px dashed #ccc; border-radius: 8px; }
+        #result { margin-top: 20px; padding: 15px; background: #e7f3ff; border-radius: 5px; word-break: break-all; min-height: 50px; }
+        input[type="file"] { margin: 20px 0; }
+        .btn { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>QR Code 圖片解碼器</h2>
+    <p>請上傳一張包含 QR Code 的圖片：</p>
+    
+    <input type="file" id="upload-photo" accept="image/*">
+    <canvas id="canvas" style="display:none;"></canvas>
+    
+    <div id="result">
+        <strong>解碼結果：</strong>
+        <p id="output-text">等待上傳...</p>
+    </div>
+    
+    <button class="btn" onclick="copyText()" style="margin-top:10px;">複製結果</button>
+</div>
+
+<script>
+    const fileInput = document.getElementById('upload-photo');
+    const outputText = document.getElementById('output-text');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+
+    fileInput.addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            const img = new Image();
+            img.onload = function() {
+                // 設定畫布大小並繪製圖片
+                canvas.width = img.width;
+                canvas.height = img.height;
+                ctx.drawImage(img, 0, 0, img.width, img.height);
+                
+                // 取得圖片數據
+                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                
+                // 使用 jsQR 解碼
+                const code = jsQR(imageData.data, imageData.width, imageData.height);
+                
+                if (code) {
+                    outputText.innerText = code.data;
+                    if (isValidURL(code.data)) {
+                        outputText.innerHTML = `<a href="${code.data}" target="_blank">${code.data}</a>`;
+                    }
+                } else {
+                    outputText.innerText = "無法偵測到 QR Code，請換一張清晰的圖片。";
+                }
+            };
+            img.src = event.target.result;
+        };
+        reader.readAsDataURL(file);
+    });
+
+    function isValidURL(string) {
+        try { new URL(string); return true; } catch (_) { return false; }
+    }
+
+    function copyText() {
+        const text = outputText.innerText;
+        navigator.clipboard.writeText(text).then(() => alert("已複製到剪貼簿！"));
+    }
+</script>
+
+</body>
+</html>
